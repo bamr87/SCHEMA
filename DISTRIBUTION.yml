@@ -31,7 +31,7 @@ payload:
     purpose: the seed template every new directory's SCHEMA.md is filled in from
   - path: tools/schema_lint.py
     parity: strict
-    bytes: 23271
-    sha256: db089acbfe541a818db7bd89eac2024774f0f4a24d30c2a081f93e109d606050
-    sha256_text: d42a3474140558daf6f76d1193a59d3a0c890087f270d480d7c2656ffb68f162
+    bytes: 25637
+    sha256: 234a779c5aac747ba368812320d4c8e57f2d59483a20c6fe997c480e8b93c6e0
+    sha256_text: e6e7191fc76119c310bc92aee508107e65b69b90bddf0b2c7648351632fac75b
     purpose: the validator adopters run in CI; a drifted copy is a different gate
