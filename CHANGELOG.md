@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 - `CHANGELOG.md`, in Keep a Changelog format.
 - `--version` on `tools/schema_lint.py`, `tools/schema_dist.py` and `tools/schema_bench.py`: prints the Pyramid Schema spec version the tool implements and exits 0 ([#21](https://github.com/bamr87/SCHEMA/issues/21)).
+- `schema_lint.py check` warns about unfilled `TODO` placeholders left by `init` or `check --fix` — one warning per `SCHEMA.md`, naming its relative path, the count and the first line. Under `--werror` this fails the gate, so consumers that re-vendor the linter while still carrying scaffolded TODOs will go red until they fill them in ([#24](https://github.com/bamr87/SCHEMA/issues/24)).
 - `schema_dist.py verify --require-all`: fail when a payload file has no copy in the consumer ([#15](https://github.com/bamr87/SCHEMA/issues/15)).
 
 ### Fixed

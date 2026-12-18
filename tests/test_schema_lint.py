@@ -72,6 +72,16 @@ class ScenarioCase(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("0 error(s), 0 warning(s)", out, out)
 
+    def assertScaffoldClean(self, out_code: tuple[int, str]) -> None:
+        """Structurally clean: no errors, and the only warnings are the
+        unfilled TODO placeholders a fresh init / --fix leaves behind."""
+        code, out = out_code
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 error(s)", out, out)
+        others = [ln for ln in out.splitlines() if ln.startswith("warning")
+                  and "unfilled TODO placeholder" not in ln]
+        self.assertEqual(others, [], out)
+
 
 # ---------------------------------------------------------------- clean trees
 
@@ -404,7 +414,7 @@ class TestInitScenarios(ScenarioCase):
             self.assertTrue((self.root / rel).exists(), rel)
         self.assertFalse((self.root / "node_modules/SCHEMA.md").exists())
         self.assertFalse((self.root / ".git/SCHEMA.md").exists())
-        self.assertClean(self.check())
+        self.assertScaffoldClean(self.check())
 
     def test_init_never_overwrites(self):
         original = self.schema("", [("kept.txt", "file", "precious", "")])
@@ -442,12 +452,12 @@ class TestInitScenarios(ScenarioCase):
         self.assertFalse((self.root / "vendor/SCHEMA.md").exists())
         self.assertFalse((self.root / "vendor/lib/SCHEMA.md").exists())
         self.assertTrue((self.root / "src/SCHEMA.md").exists())
-        self.assertClean(self.check())
+        self.assertScaffoldClean(self.check())
 
     def test_init_on_empty_dir(self):
         created = schema_lint.init_tree(self.root)
         self.assertEqual(len(created), 1)
-        self.assertClean(self.check())
+        self.assertScaffoldClean(self.check())
 
     def test_init_enumerates_dirs_before_files(self):
         self.write("zzz.txt")
@@ -473,7 +483,7 @@ class TestFixMode(ScenarioCase):
         code, out = self.check("--fix")
         self.assertEqual(code, 0, out)
         self.assertIn("`stray.txt` | file | TODO", self.read_root_schema())
-        self.assertClean(self.check())  # idempotent: second run is clean
+        self.assertScaffoldClean(self.check())  # idempotent: nothing to register
 
     def test_fix_registers_stray_dir_and_scaffolds_subtree(self):
         """A registered-by-fix dir must be descendable on the re-check, so
@@ -485,7 +495,7 @@ class TestFixMode(ScenarioCase):
         self.assertIn("`newdir/` | dir | TODO", self.read_root_schema())
         self.assertTrue((self.root / "newdir/SCHEMA.md").exists())
         self.assertTrue((self.root / "newdir/inner/SCHEMA.md").exists())
-        self.assertClean(self.check())
+        self.assertScaffoldClean(self.check())
 
     def test_fix_prunes_stale_row(self):
         self.schema("", [("gone.txt", "file", "deleted long ago", ""),
@@ -519,7 +529,7 @@ class TestFixMode(ScenarioCase):
         self.assertEqual(code_before, 1)
         code, out = self.check("--fix")
         self.assertEqual(code, 0, out)
-        self.assertClean(self.check())
+        self.assertScaffoldClean(self.check())
 
     def test_fix_preserves_purposes_and_other_sections(self):
         extra = ("\n## Placement\n\n- Notes → `docs/`\n\n"
@@ -555,6 +565,70 @@ class TestFixMode(ScenarioCase):
         before = self.read_root_schema()
         self.check()
         self.assertEqual(self.read_root_schema(), before)
+
+
+# ---------------------------------------------------------------- placeholders
+
+
+class TestPlaceholders(ScenarioCase):
+    """Unfilled `TODO` placeholders left by init / --fix are warned about,
+    so `check --werror` cannot pass on a scaffold nobody finished."""
+
+    def test_init_then_werror_fails_with_one_placeholder_warning(self):
+        self.write("README.md")
+        run_cli("init", str(self.root))
+        code, out = self.check("--werror")
+        self.assertEqual(code, 1, out)
+        warnings = [ln for ln in out.splitlines()
+                    if ln.startswith("warning") and "placeholder" in ln]
+        self.assertEqual(len(warnings), 1, out)
+        self.assertIn("SCHEMA.md: 3 unfilled TODO placeholder(s)", warnings[0])
+        self.assertIn("first at line 8", warnings[0])
+        self.assertNotIn(str(self.root), warnings[0])  # relative path
+
+    def test_placeholder_is_a_warning_not_an_error(self):
+        self.write("README.md")
+        run_cli("init", str(self.root))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 error(s), 1 warning(s)", out)
+
+    def test_filled_scaffold_passes_werror(self):
+        self.write("README.md")
+        run_cli("init", str(self.root))
+        path = self.root / "SCHEMA.md"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("> TODO: one sentence — what this directory is for.",
+                            "> A fixture repo.")
+        text = text.replace("| file | TODO |", "| file | project overview |")
+        text = text.replace("- TODO: route common additions, or delete this "
+                            "section.", "- Docs go in `README.md`.")
+        path.write_text(text, encoding="utf-8")
+        self.assertClean(self.check("--werror"))
+
+    def test_fix_row_triggers_placeholder_warning(self):
+        self.schema("", [("kept.txt", "file", "existing", "")])
+        self.write("kept.txt")
+        self.write("stray.txt")
+        self.check("--fix")
+        code, out = self.check("--werror")
+        self.assertEqual(code, 1, out)
+        self.assertIn("SCHEMA.md: 1 unfilled TODO placeholder(s)", out)
+
+    def test_purpose_mentioning_todo_does_not_warn(self):
+        self.schema("", [("todo.md", "file", "Tracks TODO items", ""),
+                         ("notes.md", "file", "TODOs we keep", "")],
+                    extra="\n## Placement\n\n- Route TODO lists to `todo.md`.\n")
+        self.write("todo.md")
+        self.write("notes.md")
+        self.assertClean(self.check("--werror"))
+
+    def test_nested_schema_warning_uses_relative_path(self):
+        self.schema("", [("pkg", "dir", "the package", "")])
+        self.schema("pkg", [("mod.py", "file", "TODO", "")])
+        self.write("pkg/mod.py")
+        code, out = self.check()
+        self.assertIn("pkg/SCHEMA.md: 1 unfilled TODO placeholder(s)", out)
 
 
 # ---------------------------------------------------------------- robustness

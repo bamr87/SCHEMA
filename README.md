@@ -37,6 +37,8 @@ python3 tests/test_schema_bench.py              # scenario test-suite (context-c
 git config core.hooksPath .githooks             # once per clone: pre-commit lint
 ```
 
+`init` and `check --fix` leave `TODO` placeholders (the purpose line, row purposes, `## Placement` bullets). `check` warns once per `SCHEMA.md` that still carries any (`unfilled TODO placeholder(s)`, with the count and the first line), so `check --werror` fails until a scaffold is actually filled in; a purpose that only mentions the word, such as `Tracks TODO items`, does not warn.
+
 Then paste `protocol/CLAUDE.snippet.md` into your repo's `CLAUDE.md`, add the `check` command to CI, and every future agent session will follow, propagate, and maintain the schemas without being told. The last line activates the version-controlled pre-commit hook for a fast local loop (CI stays the authority — hooks are bypassable, `--werror` in CI is not).
 
 ## Vendoring: the distribution contract
