@@ -36,7 +36,7 @@ See `SCHEMA.md` — reading the schema chain instead of a directory listing is t
 
 - **Backlog of record:** GitHub Issues on bamr87/SCHEMA. The weekly maintenance run files its own tracking issue when the gate goes red.
 - **Definition of Done:** the gate in **Stack & commands** is green and the fleet default pull request checklist (inherited from bamr87/.github) is ticked.
-- **Decisions:** no ADR directory. A format decision ships as a new `spec/` version; notable changes go in `CHANGELOG.md` (Keep a Changelog).
+- **Decisions:** no ADR directory. A format decision ships as a new `spec/` version; notable changes reach `CHANGELOG.md` through release-please, from Conventional Commit subjects: merging its release pull request tags `vX.Y.Z`. That is the package's version; `SPEC_VERSION` moves separately and only with a new `spec/` file.
 - **Commits:** Conventional Commits (`feat fix docs style refactor test chore perf ci build`); the PR title is the squash subject.
 - **Branches:** `feature/`, `fix/`, `docs/`, `refactor/`, `test/` or `chore/` off `main`.
 - **Docs:** every Markdown file has one H1 and a summary line; `python3 tools/docs_index.py --write` regenerates the index in `docs/README.md`. `tools/docs_index.py` is vendored byte-identical from the hub — never edit it here.
