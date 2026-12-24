@@ -34,7 +34,9 @@ coverage: strict
 | `AGENTS.md` | file | Canonical agent instructions: commands, repo rules, and the SCHEMA protocol | required |
 | `CLAUDE.md` | file | Claude Code pointer that imports `AGENTS.md` | required |
 | `LICENSE` | file | MIT license text | |
-| `CHANGELOG.md` | file | Notable changes, in Keep a Changelog format | |
+| `CHANGELOG.md` | file | Notable changes; new sections are written by release-please | |
+| `release-please-config.json` | file | How release-please versions the package and groups the changelog | |
+| `.release-please-manifest.json` | file | The last released package version, written by release-please | generated |
 
 ## Placement
 

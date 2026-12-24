@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). From the first tagged release on, release-please writes each version's section from Conventional Commit subjects.
 
-## Unreleased
+## Before the first release
 
 ### Added
 
